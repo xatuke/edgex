@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="290" viewBox="0 0 760 290" role="img" aria-label="Mean delay and 95 percent delay of three methods" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
+<rect width="760" height="290" rx="8" fill="#191919"/>
+<text x="24.0" y="34.0" font-size="17" font-weight="600" fill="#efefef" text-anchor="start">How steady the delay is</text>
+<text x="24.0" y="55.0" font-size="13" font-weight="400" fill="#9c9c9c" text-anchor="start">Mean delay, and the delay that 95% of the pictures stay below. Closer dots are steadier.</text>
+<circle cx="206.0" cy="78.0" r="6" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<text x="218.0" y="82.5" font-size="13" font-weight="400" fill="#efefef" text-anchor="start">Mean</text>
+<circle cx="284.0" cy="78.0" r="6" fill="#e76624" stroke="#191919" stroke-width="2"/>
+<text x="296.0" y="82.5" font-size="13" font-weight="400" fill="#efefef" text-anchor="start">95% of the pictures are below</text>
+<line x1="200.0" y1="100.0" x2="200.0" y2="248.0" stroke="#383838" stroke-width="1"/>
+<text x="200.0" y="266.0" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="middle">0</text>
+<line x1="310.0" y1="100.0" x2="310.0" y2="248.0" stroke="#383838" stroke-width="1"/>
+<text x="310.0" y="266.0" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="middle">10</text>
+<line x1="420.0" y1="100.0" x2="420.0" y2="248.0" stroke="#383838" stroke-width="1"/>
+<text x="420.0" y="266.0" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="middle">20</text>
+<line x1="530.0" y1="100.0" x2="530.0" y2="248.0" stroke="#383838" stroke-width="1"/>
+<text x="530.0" y="266.0" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="middle">30</text>
+<line x1="640.0" y1="100.0" x2="640.0" y2="248.0" stroke="#383838" stroke-width="1"/>
+<text x="640.0" y="266.0" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="middle">40 ms</text>
+<text x="24.0" y="123.0" font-size="13" font-weight="600" fill="#efefef" text-anchor="start">Line by line, in step</text>
+<text x="24.0" y="139.0" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="start">default</text>
+<text x="24.0" y="173.0" font-size="13" font-weight="600" fill="#efefef" text-anchor="start">Line by line, 57.4 Hz</text>
+<text x="24.0" y="189.0" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="start">--no-sync</text>
+<text x="24.0" y="223.0" font-size="13" font-weight="600" fill="#efefef" text-anchor="start">Hidden page</text>
+<text x="24.0" y="239.0" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="start">--classic</text>
+<circle cx="316.0" cy="125.0" r="6" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="326.0" cy="125.0" r="6" fill="#e76624" stroke="#191919" stroke-width="2"/>
+<text x="339.0" y="130.0" font-size="13" font-weight="600" fill="#efefef" text-anchor="start">both 11 ms</text>
+<line x1="389.8" y1="175.0" x2="470.9" y2="175.0" stroke="#9c9c9c" stroke-width="2"/>
+<circle cx="470.9" cy="175.0" r="6" fill="#e76624" stroke="#191919" stroke-width="2"/>
+<circle cx="389.8" cy="175.0" r="6" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<text x="377.8" y="180.0" font-size="13" font-weight="600" fill="#efefef" text-anchor="end">17</text>
+<text x="482.9" y="180.0" font-size="13" font-weight="600" fill="#efefef" text-anchor="start">25 ms</text>
+<line x1="560.2" y1="225.0" x2="667.5" y2="225.0" stroke="#9c9c9c" stroke-width="2"/>
+<circle cx="667.5" cy="225.0" r="6" fill="#e76624" stroke="#191919" stroke-width="2"/>
+<circle cx="560.2" cy="225.0" r="6" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<text x="548.2" y="230.0" font-size="13" font-weight="600" fill="#efefef" text-anchor="end">33</text>
+<text x="679.5" y="230.0" font-size="13" font-weight="600" fill="#efefef" text-anchor="start">42 ms</text>
+</svg>

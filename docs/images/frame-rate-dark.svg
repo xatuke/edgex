@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="300" viewBox="0 0 760 300" role="img" aria-label="Frame rate in each second of a long run" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
+<rect width="760" height="300" rx="8" fill="#191919"/>
+<text x="24.0" y="34.0" font-size="17" font-weight="600" fill="#efefef" text-anchor="start">Frame rate in one long run</text>
+<text x="24.0" y="55.0" font-size="13" font-weight="400" fill="#9c9c9c" text-anchor="start">New pictures on the display in each second, for 46 seconds. Default method, test picture.</text>
+<line x1="64.0" y1="250.0" x2="724.0" y2="250.0" stroke="#383838" stroke-width="1"/>
+<text x="54.0" y="254.0" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="end">0</text>
+<line x1="64.0" y1="198.0" x2="724.0" y2="198.0" stroke="#383838" stroke-width="1"/>
+<text x="54.0" y="202.0" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="end">20</text>
+<line x1="64.0" y1="146.0" x2="724.0" y2="146.0" stroke="#383838" stroke-width="1"/>
+<text x="54.0" y="150.0" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="end">40</text>
+<line x1="64.0" y1="94.0" x2="724.0" y2="94.0" stroke="#383838" stroke-width="1"/>
+<text x="54.0" y="98.0" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="end">60</text>
+<text x="196.0" y="270.0" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="middle">10 s</text>
+<text x="342.7" y="270.0" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="middle">20 s</text>
+<text x="489.3" y="270.0" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="middle">30 s</text>
+<text x="636.0" y="270.0" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="middle">40 s</text>
+<polyline points="64.0,124.4 78.7,102.1 93.3,93.7 108.0,94.0 122.7,94.0 137.3,99.5 152.0,104.4 166.7,93.7 181.3,96.9 196.0,101.3 210.7,94.0 225.3,94.0 240.0,94.3 254.7,93.7 269.3,102.1 284.0,96.3 298.7,96.6 313.3,96.6 328.0,96.3 342.7,94.0 357.3,94.3 372.0,94.3 386.7,94.0 401.3,98.7 416.0,94.3 430.7,96.9 445.3,96.3 460.0,93.7 474.7,94.0 489.3,94.5 504.0,96.6 518.7,93.5 533.3,94.3 548.0,96.3 562.7,94.0 577.3,96.6 592.0,94.0 606.7,95.6 621.3,97.4 636.0,94.0 650.7,94.3 665.3,94.0 680.0,101.8 694.7,94.0 709.3,96.6 724.0,109.3" fill="none" stroke="#338ced" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="64.0" cy="124.4" r="6" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<text x="76.0" y="138.4" font-size="12" font-weight="400" fill="#efefef" text-anchor="start">48 fps in the first second</text>
+<text x="724.0" y="82.0" font-size="12" font-weight="400" fill="#efefef" text-anchor="end">then 59.1 fps on average</text>
+</svg>

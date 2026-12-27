@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="300" viewBox="0 0 760 300" role="img" aria-label="Delay of three methods in parts" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
+<rect width="760" height="300" rx="8" fill="#191919"/>
+<text x="24.0" y="34.0" font-size="17" font-weight="600" fill="#efefef" text-anchor="start">Where the delay comes from</text>
+<text x="24.0" y="55.0" font-size="13" font-weight="400" fill="#9c9c9c" text-anchor="start">Mean of 8 runs with the test picture, in milliseconds. Less is better.</text>
+<rect x="200" y="74" width="12" height="12" rx="3" fill="#338ced"/>
+<text x="218.0" y="84.5" font-size="13" font-weight="400" fill="#efefef" text-anchor="start">Test picture</text>
+<rect x="328.8" y="74" width="12" height="12" rx="3" fill="#e76624"/>
+<text x="346.8" y="84.5" font-size="13" font-weight="400" fill="#efefef" text-anchor="start">Mac app</text>
+<rect x="420.6" y="74" width="12" height="12" rx="3" fill="#00a888"/>
+<text x="438.6" y="84.5" font-size="13" font-weight="400" fill="#efefef" text-anchor="start">USB and radio</text>
+<line x1="200.0" y1="104.0" x2="200.0" y2="258.0" stroke="#383838" stroke-width="1"/>
+<text x="200.0" y="276.0" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="middle">0</text>
+<line x1="340.0" y1="104.0" x2="340.0" y2="258.0" stroke="#383838" stroke-width="1"/>
+<text x="340.0" y="276.0" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="middle">10</text>
+<line x1="480.0" y1="104.0" x2="480.0" y2="258.0" stroke="#383838" stroke-width="1"/>
+<text x="480.0" y="276.0" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="middle">20</text>
+<line x1="620.0" y1="104.0" x2="620.0" y2="258.0" stroke="#383838" stroke-width="1"/>
+<text x="620.0" y="276.0" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="middle">30 ms</text>
+<text x="24.0" y="127.0" font-size="13" font-weight="600" fill="#efefef" text-anchor="start">Line by line, in step</text>
+<text x="24.0" y="143.0" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="start">default</text>
+<text x="24.0" y="179.0" font-size="13" font-weight="600" fill="#efefef" text-anchor="start">Line by line, 57.4 Hz</text>
+<text x="24.0" y="195.0" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="start">--no-sync</text>
+<text x="24.0" y="231.0" font-size="13" font-weight="600" fill="#efefef" text-anchor="start">Hidden page</text>
+<text x="24.0" y="247.0" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="start">--classic</text>
+<path d="M200.0 118h34.8q0 0 0 0v22q0 0 0 0h-34.8z" fill="#338ced"/>
+<path d="M236.8 118h44.9q0 0 0 0v22q0 0 0 0h-44.9z" fill="#e76624"/>
+<text x="244.8" y="133.5" font-size="12" font-weight="600" fill="#191919" text-anchor="start">3.4</text>
+<path d="M283.7 118h63.3q4 0 4 4v14q0 4 -4 4h-63.3z" fill="#00a888"/>
+<text x="291.7" y="133.5" font-size="12" font-weight="600" fill="#191919" text-anchor="start">4.9</text>
+<text x="359.0" y="134.0" font-size="14" font-weight="600" fill="#efefef" text-anchor="start">11 ms</text>
+<path d="M200.0 170h33.9q0 0 0 0v22q0 0 0 0h-33.9z" fill="#338ced"/>
+<path d="M235.9 170h139.4q0 0 0 0v22q0 0 0 0h-139.4z" fill="#e76624"/>
+<text x="243.9" y="185.5" font-size="12" font-weight="600" fill="#191919" text-anchor="start">10.1</text>
+<path d="M377.3 170h59.8q4 0 4 4v14q0 4 -4 4h-59.8z" fill="#00a888"/>
+<text x="385.3" y="185.5" font-size="12" font-weight="600" fill="#191919" text-anchor="start">4.7</text>
+<text x="449.1" y="186.0" font-size="14" font-weight="600" fill="#efefef" text-anchor="start">17 ms</text>
+<path d="M200.0 222h39.2q0 0 0 0v22q0 0 0 0h-39.2z" fill="#338ced"/>
+<path d="M241.2 222h132.4q0 0 0 0v22q0 0 0 0h-132.4z" fill="#e76624"/>
+<text x="249.2" y="237.5" font-size="12" font-weight="600" fill="#191919" text-anchor="start">9.6</text>
+<path d="M375.6 222h281.3q4 0 4 4v14q0 4 -4 4h-281.3z" fill="#00a888"/>
+<text x="383.6" y="237.5" font-size="12" font-weight="600" fill="#191919" text-anchor="start">20.5</text>
+<text x="668.9" y="238.0" font-size="14" font-weight="600" fill="#efefef" text-anchor="start">33 ms</text>
+</svg>

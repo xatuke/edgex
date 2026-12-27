@@ -1,0 +1,443 @@
+diff --git a/radio/src/CMakeLists.txt b/radio/src/CMakeLists.txt
+index 192ddbd..20182a5 100644
+--- a/radio/src/CMakeLists.txt
++++ b/radio/src/CMakeLists.txt
+@@ -704,6 +704,12 @@ if (DEFINED TARGET_EXTRAM_START)
+   )
+ endif()
+ 
++if (DEFINED TARGET_EXTRAM_RESERVED)
++  target_link_options(firmware PRIVATE
++    -Wl,--defsym=__EXTRAM_RESERVED__=${TARGET_EXTRAM_RESERVED}
++  )
++endif()
++
+ if (DEFINED TARGET_EXTRAM_SIZE)
+   target_link_options(firmware PRIVATE
+     -Wl,--defsym=__EXTRAM_SIZE__=${TARGET_EXTRAM_SIZE}
+diff --git a/radio/src/boards/generic_stm32/linker/stm32h750_sdram/layout.ld b/radio/src/boards/generic_stm32/linker/stm32h750_sdram/layout.ld
+index 1ce2dbb..8ce5a4a 100644
+--- a/radio/src/boards/generic_stm32/linker/stm32h750_sdram/layout.ld
++++ b/radio/src/boards/generic_stm32/linker/stm32h750_sdram/layout.ld
+@@ -5,8 +5,11 @@ EXTRAM_SIZE = DEFINED(__EXTRAM_SIZE__) ? __EXTRAM_SIZE__ : 8192K;
+ NORFLASH_START = 0x90000000;
+ NORFLASH_SIZE = 8M;
+ 
++/* Kept free after the heap */
++EXTRAM_RESERVED = DEFINED(__EXTRAM_RESERVED__) ? __EXTRAM_RESERVED__ : 0;
++
+ /* Highest heap address */
+-HEAP_ADDRESS = EXTRAM_START + EXTRAM_SIZE;
++HEAP_ADDRESS = EXTRAM_START + EXTRAM_SIZE - EXTRAM_RESERVED;
+ 
+ /* Highest address of the user mode stack */
+ STACK_ADDRESS = ORIGIN(DTCMRAM) + LENGTH(DTCMRAM);    /* end of RAM */
+diff --git a/radio/src/hal/usb_driver.h b/radio/src/hal/usb_driver.h
+index 2d31822..10d353e 100644
+--- a/radio/src/hal/usb_driver.h
++++ b/radio/src/hal/usb_driver.h
+@@ -34,6 +34,9 @@ enum usbMode {
+   USB_MASS_STORAGE_MODE,
+   USB_SERIAL_MODE,
+   USB_DFU_MODE,
++#if defined(PC_SCREEN)
++  USB_SCREEN_MODE,  // last, so that saved USB mode settings keep their value
++#endif
+ #if defined(USB_SERIAL)
+   USB_MAX_MODE=USB_SERIAL_MODE,
+ #else
+@@ -57,6 +60,15 @@ bool usbPluggedInVCPMode();
+ EXTERN_C(int getSelectedUsbMode());
+ void setSelectedUsbMode(int mode);
+ 
++// The radio is a joystick for the computer
++static inline bool usbJoystickSelected()
++{
++#if defined(PC_SCREEN)
++  if (getSelectedUsbMode() == USB_SCREEN_MODE) return true;
++#endif
++  return getSelectedUsbMode() == USB_JOYSTICK_MODE;
++}
++
+ // USB CDC
+ uint32_t usbSerialFreeSpace();
+ extern const etx_serial_port_t UsbSerialPort;
+diff --git a/radio/src/main.cpp b/radio/src/main.cpp
+index ac170e1..36759ca 100644
+--- a/radio/src/main.cpp
++++ b/radio/src/main.cpp
+@@ -19,6 +19,9 @@
+  * GNU General Public License for more details.
+  */
+ 
++#if defined(PC_SCREEN) && !defined(SIMU)
++#include "pc_screen.h"
++#endif
+ #include "hal/adc_driver.h"
+ #include "hal/storage.h"
+ #include "hal/abnormal_reboot.h"
+@@ -99,6 +102,12 @@ void openUsbMenu()
+     setSelectedUsbMode(USB_SERIAL_MODE);
+   });
+ #endif
++#if defined(PC_SCREEN) && !defined(SIMU)
++  _usbMenu->addLine("PC Screen + Joystick", [] {
++    TRACE("USB PC screen");
++    setSelectedUsbMode(USB_SCREEN_MODE);
++  });
++#endif
+ }
+ 
+ #else
+@@ -614,6 +623,16 @@ void perMain()
+   checkFailsafeMulti();
+ #endif
+ 
++#if defined(PC_SCREEN) && !defined(SIMU)
++  if (pcScreenOwnsDisplay()) {
++    pcScreenHandleKeys();
++#if defined(INTERNAL_GPS)
++    gpsWakeup();
++#endif
++    return;
++  }
++#endif
++
+ #if !defined(COLORLCD)
+   event_t evt = getEvent();
+ #endif
+diff --git a/radio/src/mixer_scheduler.cpp b/radio/src/mixer_scheduler.cpp
+index 2a6ae40..4298122 100644
+--- a/radio/src/mixer_scheduler.cpp
++++ b/radio/src/mixer_scheduler.cpp
+@@ -82,6 +82,12 @@ uint16_t getMixerSchedulerPeriod()
+   if (getSelectedUsbMode() == USB_JOYSTICK_MODE) {
+     return MIXER_SCHEDULER_JOYSTICK_PERIOD_US;
+   }
++#if defined(PC_SCREEN)
++  // Each run takes the CPU about 0.2 ms, which the picture needs too
++  if (getSelectedUsbMode() == USB_SCREEN_MODE) {
++    return MIXER_SCHEDULER_SCREEN_PERIOD_US;
++  }
++#endif
+ #endif
+   return MIXER_SCHEDULER_DEFAULT_PERIOD_US;
+ }
+diff --git a/radio/src/mixer_scheduler.h b/radio/src/mixer_scheduler.h
+index d7b1080..bb319a3 100644
+--- a/radio/src/mixer_scheduler.h
++++ b/radio/src/mixer_scheduler.h
+@@ -25,6 +25,7 @@
+ 
+ #define MIXER_SCHEDULER_DEFAULT_PERIOD_US  4000u // 4ms
+ #define MIXER_SCHEDULER_JOYSTICK_PERIOD_US 1000u // 1ms
++#define MIXER_SCHEDULER_SCREEN_PERIOD_US   2000u // 2ms
+ 
+ #define MIN_REFRESH_RATE       850 /* us */
+ #define MAX_REFRESH_RATE     50000 /* us */
+diff --git a/radio/src/targets/common/arm/stm32/usb_driver.cpp b/radio/src/targets/common/arm/stm32/usb_driver.cpp
+index 1a282b7..9c45418 100644
+--- a/radio/src/targets/common/arm/stm32/usb_driver.cpp
++++ b/radio/src/targets/common/arm/stm32/usb_driver.cpp
+@@ -48,6 +48,10 @@ extern "C" {
+ #include "hal.h"
+ #include "debug.h"
+ 
++#if defined(PC_SCREEN) && !defined(BOOT)
++#include "pc_screen.h"
++#endif
++
+ #if defined(USE_USB_HS)
+   #define DEVICE_ID DEVICE_HS
+ #else
+@@ -204,6 +208,14 @@ void usbStart()
+       USBD_CDC_RegisterInterface(&hUsbDevice, &USBD_Interface_fops);
+       break;
+ #endif
++#if defined(PC_SCREEN)
++    case USB_SCREEN_MODE:
++#if defined(USBJ_EX)
++      setupUSBJoystick();
++#endif
++      pcScreenUsbStart();
++      break;
++#endif
+ #endif
+ 
+     default:
+@@ -218,6 +230,9 @@ void usbStart()
+ void usbStop()
+ {
+   usbDriverStarted = false;
++#if defined(PC_SCREEN) && !defined(BOOT)
++  if (getSelectedUsbMode() == USB_SCREEN_MODE) pcScreenUsbStop();
++#endif
+   USBD_DeInit(&hUsbDevice);
+ }
+ 
+@@ -246,6 +261,14 @@ int usbRegisterDFUMedia(const void* dfu_media)
+ extern "C" void delay_ms(uint32_t count);
+ void usbJoystickRestart()
+ {
++#if defined(PC_SCREEN)
++  if (usbDriverStarted && getSelectedUsbMode() == USB_SCREEN_MODE) {
++    usbStop();
++    delay_ms(100);
++    usbStart();
++    return;
++  }
++#endif
+   if (!usbDriverStarted || getSelectedUsbMode() != USB_JOYSTICK_MODE) return;
+ 
+   USBD_DeInit(&hUsbDevice);
+@@ -294,6 +317,12 @@ void usbJoystickUpdate()
+    USBD_HID_SendReport(&hUsbDevice, HID_Buffer, HID_IN_PACKET);
+ #else
+   usbReport_t ret = usbReport();
++#if defined(PC_SCREEN)
++  if (getSelectedUsbMode() == USB_SCREEN_MODE) {
++    pcScreenSendReport(ret.ptr, ret.size);
++    return;
++  }
++#endif
+   USBD_HID_SendReport(&hUsbDevice, ret.ptr, ret.size);
+ #endif
+ }
+diff --git a/radio/src/targets/common/arm/stm32/usbd_conf.c b/radio/src/targets/common/arm/stm32/usbd_conf.c
+index d080555..f798d9f 100644
+--- a/radio/src/targets/common/arm/stm32/usbd_conf.c
++++ b/radio/src/targets/common/arm/stm32/usbd_conf.c
+@@ -28,6 +28,7 @@
+ #include "hal.h"
+ #include "usbd_def.h"
+ #include "usbd_core.h"
++#include "hal/usb_driver.h"
+ 
+ #include "usbd_msc.h"
+ 
+@@ -398,9 +399,26 @@ USBD_StatusTypeDef USBD_LL_Init(USBD_HandleTypeDef *pdev)
+     {
+       Error_Handler( );
+     }
+-    HAL_PCDEx_SetRxFiFo(&hpcd_USB_OTG, 0x80);
++    uint16_t rx_fifo_words = 0x80;
++    uint16_t tx1_fifo_words = 0x80;
++#if defined(PC_SCREEN)
++    if (getSelectedUsbMode() == USB_SCREEN_MODE) tx1_fifo_words = 0x40;
++    // A bigger receive FIFO keeps the stream going while interrupts are masked.
++    // GHWCFG3 tells how many words there are for all FIFOs.
++    if (getSelectedUsbMode() == USB_SCREEN_MODE &&
++        (USB_OTG_FS->GHWCFG3 >> 16) >= 0x300) {
++      rx_fifo_words = 0x200;
++    }
++#endif
++    HAL_PCDEx_SetRxFiFo(&hpcd_USB_OTG, rx_fifo_words);
+     HAL_PCDEx_SetTxFiFo(&hpcd_USB_OTG, 0, 0x40);
+-    HAL_PCDEx_SetTxFiFo(&hpcd_USB_OTG, 1, 0x80);
++    HAL_PCDEx_SetTxFiFo(&hpcd_USB_OTG, 1, tx1_fifo_words);
++#if defined(PC_SCREEN)
++    if (getSelectedUsbMode() == USB_SCREEN_MODE) {
++      HAL_PCDEx_SetTxFiFo(&hpcd_USB_OTG, 2, 0x10);  // serial port, not used
++      HAL_PCDEx_SetTxFiFo(&hpcd_USB_OTG, 3, 0x40);  // joystick
++    }
++#endif
+   }
+ #endif
+   return USBD_OK;
+diff --git a/radio/src/targets/common/arm/stm32/usbd_conf.h b/radio/src/targets/common/arm/stm32/usbd_conf.h
+index b5e03fd..1d71a9a 100644
+--- a/radio/src/targets/common/arm/stm32/usbd_conf.h
++++ b/radio/src/targets/common/arm/stm32/usbd_conf.h
+@@ -74,7 +74,11 @@
+ #endif
+ 
+ /*---------- -----------*/
++#if defined(PC_SCREEN)
++#define USBD_MAX_NUM_INTERFACES    2U    /* the highest number: ST compares with <= */
++#else
+ #define USBD_MAX_NUM_INTERFACES    1U
++#endif
+ /*---------- -----------*/
+ #define USBD_MAX_NUM_CONFIGURATION 1U
+ /*---------- -----------*/
+diff --git a/radio/src/targets/common/arm/stm32/usbd_desc.c b/radio/src/targets/common/arm/stm32/usbd_desc.c
+index 5a866a4..1546370 100644
+--- a/radio/src/targets/common/arm/stm32/usbd_desc.c
++++ b/radio/src/targets/common/arm/stm32/usbd_desc.c
+@@ -296,6 +296,7 @@ uint8_t * USBD_FS_DeviceDescriptor(USBD_SpeedTypeDef speed, uint16_t *length)
+   UNUSED(speed);
+ 
+   int vid, pid;
++  uint8_t device_class = 0, device_subclass = 0, device_protocol = 0;
+ 
+   /* version has to be bcd coded */
+   uint8_t version_minor = ((VERSION_MINOR / 10) << 4) | (VERSION_MINOR % 10);
+@@ -307,6 +308,18 @@ uint8_t * USBD_FS_DeviceDescriptor(USBD_SpeedTypeDef speed, uint16_t *length)
+       pid = USBD_HID_PID;
+       break;
+ 
++#if defined(PC_SCREEN)
++    case USB_SCREEN_MODE:
++      // For the computer, the joystick is the same one as in joystick mode
++      vid = USBD_HID_VID;
++      pid = USBD_HID_PID;
++      // Several functions, with an Interface Association Descriptor
++      device_class = 0xEF;
++      device_subclass = 0x02;
++      device_protocol = 0x01;
++      break;
++#endif
++
+     case USB_SERIAL_MODE:
+       vid = USBD_CDC_VID;
+       pid = USBD_CDC_PID;
+@@ -337,9 +350,9 @@ uint8_t * USBD_FS_DeviceDescriptor(USBD_SpeedTypeDef speed, uint16_t *length)
+       USB_DESC_TYPE_DEVICE,       /*bDescriptorType*/
+       0x00,                       /*bcdUSB USB specification release number in binary-coded decimal*/
+       0x02,
+-      0x00,                       /*bDeviceClass*/
+-      0x00,                       /*bDeviceSubClass*/
+-      0x00,                       /*bDeviceProtocol*/
++      device_class,               /*bDeviceClass*/
++      device_subclass,            /*bDeviceSubClass*/
++      device_protocol,            /*bDeviceProtocol*/
+       USB_MAX_EP0_SIZE,           /*bMaxPacketSize*/
+       LOBYTE(vid),                /*idVendor*/
+       HIBYTE(vid),                /*idVendor*/
+@@ -381,6 +394,9 @@ uint8_t * USBD_FS_LangIDStrDescriptor(USBD_SpeedTypeDef speed, uint16_t *length)
+ uint8_t * USBD_FS_ProductStrDescriptor(USBD_SpeedTypeDef speed, uint16_t *length)
+ {
+   switch (getSelectedUsbMode()) {
++#if defined(PC_SCREEN)
++    case USB_SCREEN_MODE:
++#endif
+     case USB_JOYSTICK_MODE:
+       USBD_GetString ((uint8_t*)USBD_HID_PRODUCT_FS_STRING, USBD_StrDesc, length);
+       break;
+@@ -427,6 +443,13 @@ uint8_t * USBD_FS_SerialStrDescriptor(USBD_SpeedTypeDef speed, uint16_t *length)
+    * ID */
+   Get_SerialNum();
+ 
++#if defined(PC_SCREEN)
++  // Computers remember what a device is made of by this number, and it is made
++  // of something else in joystick mode
++  if (getSelectedUsbMode() == USB_SCREEN_MODE)
++    USBD_StringSerial[USB_SIZ_STRING_SERIAL - 2] = 'S';
++#endif
++
+   return (uint8_t *)USBD_StringSerial;
+ #else
+   USBD_GetString ((uint8_t*)USBD_SERIALNUMBER_FS_STRING, USBD_StrDesc, length);
+@@ -446,6 +469,9 @@ uint8_t * USBD_FS_ConfigStrDescriptor(USBD_SpeedTypeDef speed, uint16_t *length)
+     case USB_JOYSTICK_MODE:
+       USBD_GetString ((uint8_t*)USBD_HID_CONFIGURATION_FS_STRING, USBD_StrDesc, length);
+       break;
++#if defined(PC_SCREEN)
++    case USB_SCREEN_MODE:
++#endif
+     case USB_SERIAL_MODE:
+       USBD_GetString ((uint8_t*)USBD_CDC_CONFIGURATION_FS_STRING, USBD_StrDesc, length);
+       break;
+@@ -470,6 +496,9 @@ uint8_t * USBD_FS_ConfigStrDescriptor(USBD_SpeedTypeDef speed, uint16_t *length)
+ uint8_t * USBD_FS_InterfaceStrDescriptor(USBD_SpeedTypeDef speed, uint16_t *length)
+ {
+   switch (getSelectedUsbMode()) {
++#if defined(PC_SCREEN)
++    case USB_SCREEN_MODE:
++#endif
+     case USB_JOYSTICK_MODE:
+       USBD_GetString ((uint8_t*)USBD_HID_INTERFACE_FS_STRING, USBD_StrDesc, length);
+       break;
+diff --git a/radio/src/targets/tx16smk3/CMakeLists.txt b/radio/src/targets/tx16smk3/CMakeLists.txt
+index 93b2922..bfc9694 100644
+--- a/radio/src/targets/tx16smk3/CMakeLists.txt
++++ b/radio/src/targets/tx16smk3/CMakeLists.txt
+@@ -50,6 +50,7 @@ set(CPU_TYPE_FULL STM32H750xB)
+ set(TARGET_LINKER_DIR stm32h750_sdram)
+ set(TARGET_EXTRAM_START 0xD0000000)
+ set(TARGET_EXTRAM_SIZE 32M)
++set(TARGET_EXTRAM_RESERVED 1M)  # second frame buffer of pc_screen.cpp
+ set(SIZE_TARGET_MEM_DEFINE "MEM_SIZE_SDRAM1=32768")
+ set(FIRMWARE_STRIP_BOOTLOADER YES)
+ 
+@@ -61,6 +62,9 @@ add_definitions(-DFIRMWARE_FORMAT_UF2)
+ add_definitions(-DUSE_CUSTOM_EXTI_IRQ)
+ add_definitions(-DUSB_CHARGER)
+ add_definitions(-DUSB_CHARGE_CONTROL)
++
++# Show a computer's screen, sent over USB
++add_definitions(-DPC_SCREEN)
+ add_definitions(-DLUMINOSITY_SENSOR)
+ 
+ set(FLAVOUR tx16smk3)
+@@ -177,6 +181,8 @@ set(CMSIS_SRC ${BOARD_SRC_DIR}/system_clock.c)
+ # Firmware board library
+ add_library(board OBJECT EXCLUDE_FROM_ALL
+   ${BOARD_COMMON_SRC}
++  ${TARGET_SRC_DIR}/pc_screen.cpp
++  ${TARGET_SRC_DIR}/pc_screen_usb.cpp
+   ${BOARD_SRC_DIR}/tp_gt911.cpp
+   ${BOARD_SRC_DIR}/audio_driver.cpp
+   ${BOARD_SRC_DIR}/pdm_software_driver.cpp
+@@ -195,6 +201,11 @@ add_library(board OBJECT EXCLUDE_FROM_ALL
+   targets/common/arm/stm32/stm32_ws2812.cpp
+   targets/common/arm/stm32/trainer_driver.cpp
+ )
++
++# for pc_screen*.cpp
++target_include_directories(board PRIVATE
++  ${THIRDPARTY_DIR}/STM32_USB_Device_Library/Core/Inc
++  ${THIRDPARTY_DIR}/STM32_USB_Device_Library/Class/CDC/Inc)
+ add_dependencies(board board_lib)
+ set(FIRMWARE_SRC ${FIRMWARE_SRC} $<TARGET_OBJECTS:board>)
+ 
+diff --git a/radio/src/tasks.cpp b/radio/src/tasks.cpp
+index 2807042..e601c7f 100644
+--- a/radio/src/tasks.cpp
++++ b/radio/src/tasks.cpp
+@@ -19,6 +19,9 @@
+  * GNU General Public License for more details.
+  */
+ 
++#if defined(PC_SCREEN) && !defined(SIMU)
++#include "pc_screen.h"
++#endif
+ #include "debug.h"
+ #include "edgetx.h"
+ #include "os/sleep.h"
+@@ -68,6 +71,9 @@ static void menusTask()
+ 
+ #if defined(PWR_BUTTON_PRESS)
+   while (task_running()) {
++#if defined(PC_SCREEN) && !defined(SIMU)
++    pcScreenHold(pwrPressed());
++#endif
+     uint32_t pwr_check = pwrCheck();
+     if (pwr_check == e_power_off) {
+       break;
+diff --git a/radio/src/tasks/mixer_task.cpp b/radio/src/tasks/mixer_task.cpp
+index 7eb291f..e2dfbdd 100644
+--- a/radio/src/tasks/mixer_task.cpp
++++ b/radio/src/tasks/mixer_task.cpp
+@@ -198,7 +198,7 @@ void mixerTask()
+       DEBUG_TIMER_STOP(debugTimerMixer);
+ 
+ #if defined(STM32) && !defined(SIMU)
+-      if (getSelectedUsbMode() == USB_JOYSTICK_MODE) {
++      if (usbJoystickSelected()) {
+         usbJoystickUpdate();
+       }
+ #endif
+diff --git a/radio/src/usb_joystick.cpp b/radio/src/usb_joystick.cpp
+index 91bdbe0..295bebd 100644
+--- a/radio/src/usb_joystick.cpp
++++ b/radio/src/usb_joystick.cpp
+@@ -200,7 +200,7 @@ int usbJoystickExtMode() { return g_model.usbJoystickExtMode; }
+ 
+ int usbJoystickActive()
+ {
+-  return (usbPlugged() && getSelectedUsbMode() == USB_JOYSTICK_MODE);
++  return (usbPlugged() && usbJoystickSelected());
+ }
+ 
+ int usbJoystickSettingsChanged()
