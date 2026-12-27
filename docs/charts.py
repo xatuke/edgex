@@ -1,4 +1,4 @@
-"""Draws the graphs of the README from docs/data, for light and dark pages.
+"""Draws the diagram and the graphs of the README (data: docs/data), for light and dark pages.
 
 usage: python3 docs/charts.py"""
 import csv, os
@@ -106,5 +106,37 @@ def long_run(mode, t, data):
     rest = sorted(float(r['fps']) for r in data[1:]); g.text(724, y(60) - 12, f'then {sum(rest) / len(rest):.1f} fps on average', size=12, anchor='end')
     g.save(f'frame-rate-{mode}.svg')
 
+def diagram(mode, t):
+    g = Svg(t, 760, 432, 'How it operates', 'The path of a picture, and the path of the joystick data.', 'The path of a picture from the Mac to the display of the radio')
+    X, W, H = [40, 218, 396, 574], 146, 44
+    def group(y, name):
+        g.o.append(f'<rect x="24" y="{y}" width="712" height="92" rx="8" fill="none" stroke="{t["grid"]}"/>')
+        g.text(40, y + 21, name, weight=600, color=t['soft'])
+    def box(x, y, s, color):
+        g.o.append(f'<rect x="{x}" y="{y}" width="{W}" height="{H}" rx="6" fill="{t["bg"]}" stroke="{color}" stroke-width="2"/>')
+        g.text(x + W / 2, y + H / 2 + 4.5, s, anchor='middle')
+    def arrow(points, dash=''):  # with its head at the last point
+        (x0, y0), (x, y) = points[-2:]
+        dx, dy = (x > x0) - (x < x0), (y > y0) - (y < y0)
+        path = ' '.join(f'{a},{b}' for a, b in points[:-1] + [(x - 6 * dx, y - 6 * dy)])
+        g.o.append(f'<polyline points="{path}" fill="none" stroke="{t["soft"]}" stroke-width="1.5"{dash}/>')
+        g.o.append(f'<path d="M{x} {y}l{-8 * dx - 4 * dy} {-8 * dy - 4 * dx}l{8 * dy} {8 * dx}z" fill="{t["soft"]}"/>')
+    rows = [(76, 'Mac', t['s'][1], ['Screen', 'Find the changes', 'JPEG compression', 'Wait for the time']),
+            (224, 'Radio', t['s'][2], ['JPEG decoder', 'Color converter', 'Display memory', 'Display'])]
+    for y, name, color, steps in rows:
+        group(y, name)
+        for i, step in enumerate(steps):
+            box(X[i], y + 34, step, color)
+            if i: arrow([(X[i - 1] + W + 2, y + 56), (X[i] - 3, y + 56)])
+    arrow([(610, 156), (610, 196), (113, 196), (113, 255)])
+    g.text(361, 189, 'Pictures: USB, 12 Mbit/s', size=12, color=t['soft'], anchor='middle')
+    arrow([(684, 256), (684, 157)], ' stroke-dasharray="5 4"')
+    g.text(676, 211, 'Position', size=12, color=t['soft'], anchor='end')
+    box(X[0], 364, 'Sticks of the radio', t['s'][2]); box(X[3], 364, 'Simulator', t['s'][1])
+    arrow([(X[0] + W + 2, 386), (X[3] - 3, 386)])
+    g.text(380, 378, 'USB joystick, 500 reports each second', size=12, color=t['soft'], anchor='middle')
+    g.save(f'diagram-{mode}.svg')
+
 for mode, theme in THEMES.items():
+    diagram(mode, theme)
     parts(mode, theme, read('methods.csv')); spread(mode, theme, read('methods.csv')); long_run(mode, theme, read('long_run.csv'))

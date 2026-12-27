@@ -4,7 +4,7 @@ EdgeX shows the screen of your Mac on the display of a RadioMaster TX16S MK3 rad
 The connection is one USB cable. At the same time, the radio is a USB joystick for a
 flight simulator.
 
-| | |
+| Item | Value |
 |---|---|
 | Frame rate | 60 fps |
 | Delay | 3 ms with a full screen of text in motion ([test results](#test-results)) |
@@ -216,23 +216,10 @@ python3 docs/charts.py
 
 ## How it operates
 
-```mermaid
-flowchart LR
-  subgraph Mac
-    A[Screen] --> B[Find the changes]
-    B --> C[JPEG compression]
-    C --> D[Wait for the correct time]
-  end
-  D -- "USB, 12 Mbit/s" --> E
-  subgraph Radio
-    E[JPEG decoder] --> F[Color converter]
-    F --> G[Display memory]
-    G --> H[Display]
-    S[Sticks and switches]
-  end
-  H -. "position of the display" .-> D
-  S -- "USB joystick" --> M[Simulator]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/diagram-dark.svg">
+  <img alt="On the Mac: screen, find the changes, JPEG compression, wait for the correct time. USB sends the picture to the radio: JPEG decoder, color converter, display memory, display. The radio sends the position of the display back to the Mac. The sticks of the radio send USB joystick data to the simulator." src="docs/images/diagram-light.svg">
+</picture>
 
 **Compression.** The app finds the parts of the screen that changed. It sends only these
 parts, as JPEG data. Parts that move have a lower quality. When the movement stops, the app
